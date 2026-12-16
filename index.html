@@ -117,10 +117,24 @@
           <h2 class="screen-title" id="wishWallTitle">树上挂着的心愿</h2>
           <p class="screen-desc">这棵树上的心愿都来自本机，你可以给别人的心愿浇一次水，也可以留下一句鼓励。</p>
         </header>
-        <div class="placeholder-card">
-          <span class="ph-emoji" aria-hidden="true">🎐</span>
-          <p class="ph-title">心愿墙正在搭建</p>
-          <p class="ph-note">下一个版本开放：心愿列表、按心情筛选、最新 / 最暖排序、浇水与鼓励回应。</p>
+
+        <div class="wall-toolbar">
+          <p class="wall-stat">树上 <b id="wallTotal" class="num">0</b> 个心愿 · 我浇过 <b id="wallMine" class="num">0</b> 棵</p>
+          <div class="chip-row wall-moods" id="wallMoodChips" role="radiogroup" aria-label="按心情筛选"></div>
+          <div class="sort-row" role="group" aria-label="排序方式">
+            <button type="button" class="sort-btn is-active" data-sort="latest" aria-pressed="true">最新挂上</button>
+            <button type="button" class="sort-btn" data-sort="warmest" aria-pressed="false">最暖心愿</button>
+          </div>
+        </div>
+
+        <div id="wishList" class="wish-list"></div>
+
+        <div id="wallEmpty" class="empty-card" hidden>
+          <span class="ph-emoji" id="wallEmptyEmoji" aria-hidden="true">🌱</span>
+          <p class="ph-title" id="wallEmptyTitle">树上还没有心愿</p>
+          <p class="ph-note" id="wallEmptyNote">写下此刻最想实现的事，让它成为这棵树上的第一朵花。</p>
+          <button type="button" class="btn-primary" id="wallEmptyPost" data-go="wish-post">去挂第一个心愿</button>
+          <button type="button" class="btn-primary" id="wallResetFilter" hidden>看清全部心愿</button>
         </div>
       </div>
     </section>

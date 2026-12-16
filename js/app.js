@@ -82,6 +82,13 @@
         tab.removeAttribute('aria-current');
       }
     }
+
+    // 通知各屏做懒渲染（心愿墙等）
+    try {
+      window.dispatchEvent(new CustomEvent('sakura:screen', { detail: { screen: target } }));
+    } catch (e) {
+      // 忽略不支持 CustomEvent 的环境
+    }
   }
 
   function go(name, pushHash) {
