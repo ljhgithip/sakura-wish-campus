@@ -3,6 +3,7 @@
 
   var W = 480;
   var H = 853;
+  var DEG = Math.PI / 180;
 
   var canvas = null;
   var ctx = null;
@@ -12,10 +13,24 @@
   var running = false;
   var lastTime = 0;
   var time = 0;
-  var cards = [];
+  var rafId = 0;
+
+  var cards = [];          // 挂签颜色（数量随本机心愿数变化）
   var cardsPulse = -1;
   var pulseUntil = 0;
-  var rafId = 0;
+
+  var wishCount = 0;       // 本机心愿数，来自 wishStore.count()
+  var clusterCount = 0;    // 花簇数
+  var openness = 0.5;      // 开花程度 0.5 含苞 / 1 盛放
+  var palette = ['#f7a1b8', '#e87a9e', '#f3c6d8', '#d98ba6', '#efb3c8', '#e39ab4'];
+
+  var petals = [];
+  var PETAL_TOTAL = 32;
+
+  var reduceMotion = false;
+
+  /* 树根位置：整树呼吸感围绕它做极小角度旋转 */
+  var PIVOT = { x: 240, y: 500 };
 
   var ANCHORS = [
     { x: 150, y: 305, drop: 50, phase: 0.2, speed: 0.85 },
@@ -26,7 +41,20 @@
     { x: 118, y: 358, drop: 40, phase: 2.6, speed: 0.9 }
   ];
 
-  var DEFAULT_CARD_COLORS = ['#8E1B24', '#A3242E', '#8E1B24', '#B33B2E', '#A3242E'];
+  /* 花簇候选点：按"心愿越多越往外、往下长"的顺序排列 */
+  var CLUSTER_POINTS = [
+    { x: 240, y: 300, r: 52 },
+    { x: 158, y: 318, r: 46 },
+    { x: 326, y: 322, r: 44 },
+    { x: 196, y: 366, r: 42 },
+    { x: 288, y: 368, r: 42 },
+    { x: 116, y: 352, r: 36 },
+    { x: 372, y: 356, r: 34 },
+    { x: 168, y: 404, r: 30 },
+    { x: 318, y: 402, r: 30 }
+  ];
+
+  var DEFAULT_CARD_COLORS = ['#f7a1b8', '#e87a9e', '#f3c6d8', '#d98ba6', '#efb3c8', '#e39ab4'];
 
   function roundRect(c, x, y, w, h, r) {
     var rr = Math.min(r, w / 2, h / 2);
@@ -58,8 +86,69 @@
     view.offsetY = (rect.height - H * s) / 2;
   }
 
+  /* ---------- 整树呼吸感：±1.2° 主周期 7s，叠加 4.3s 次相位 ---------- */
+  function sceneSway() {
+    var main = Math.sin(time * (Math.PI * 2 / 7)) * 1.2;
+    var sub = Math.sin(time * (Math.PI * 2 / 4.3) + 1.1) * 0.45;
+    return (main + sub) * DEG;
+  }
+
+  /* ---------- 花簇 ---------- */
+  function drawClusters() {
+    for (var i = 0; i < clusterCount && i < CLUSTER_POINTS.length; i++) {
+      var point = CLUSTER_POINTS[i];
+      var sway = Math.sin(time * (Math.PI * 2 / 5.2) + i * 0.9) * 0.035;
+      drawCluster(point.x, point.y, point.r, i, sway);
+    }
+  }
+
+  function hash(i, k) {
+    var s = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453;
+    return s - Math.floor(s);
+  }
+
+  function drawCluster(cx, cy, radius, index, sway) {
+    // 含苞时花少而小，盛放时密而大
+    var count = 12 + Math.round(openness * 12);
+    var spread = radius * (0.62 + openness * 0.42);
+    var alphaBase = 0.34 + openness * 0.3;
+
+    for (var k = 0; k < count; k++) {
+      var angle = hash(k, index) * Math.PI * 2 + sway * 2;
+      var dist = spread * Math.sqrt(hash(k + 31, index));
+      var px = cx + Math.cos(angle) * dist;
+      var py = cy + Math.sin(angle) * dist * 0.68;
+      var pr = radius * (0.075 + 0.085 * hash(k + 77, index)) * (0.7 + openness * 0.5);
+
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(angle);
+      ctx.scale(1, 0.74);
+      ctx.globalAlpha = alphaBase * (0.62 + 0.38 * hash(k + 13, index));
+      ctx.fillStyle = palette[k % palette.length];
+      ctx.beginPath();
+      ctx.arc(0, 0, pr, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 花心高光，压住"泡泡感"
+    for (var h = 0; h < 3; h++) {
+      var hx = cx + (hash(h + 5, index) - 0.5) * radius * 0.5;
+      var hy = cy + (hash(h + 9, index) - 0.5) * radius * 0.4;
+      ctx.save();
+      ctx.globalAlpha = 0.18 + openness * 0.16;
+      ctx.fillStyle = '#ffeaf4';
+      ctx.beginPath();
+      ctx.arc(hx, hy, radius * (0.05 + 0.04 * hash(h, index)), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  /* ---------- 挂签 ---------- */
   function drawCard(anchor, color, pulseAmount) {
-    var ang = Math.sin(time * anchor.speed + anchor.phase) * 0.15;
+    var ang = Math.sin(time * anchor.speed + anchor.phase) * 0.045;
     var drop = anchor.drop;
     var cw = 25;
     var ch = 35;
@@ -149,6 +238,59 @@
     ctx.restore();
   }
 
+  /* ---------- 花瓣 ---------- */
+  function resetPetal(petal, initial) {
+    var swayPx = Math.sin(sceneSway()) * 90;
+    petal.x = 240 + swayPx + (Math.random() - 0.5) * 280;
+    petal.y = initial ? Math.random() * H : -20 - Math.random() * 60;
+    petal.vy = 18 + Math.random() * 12;
+    petal.vx = (Math.random() - 0.5) * 28;
+    petal.freq = 0.28 + Math.random() * 0.22;
+    petal.phase = Math.random() * Math.PI * 2;
+    petal.size = 2 + Math.random() * 2.2;
+    petal.rot = Math.random() * Math.PI;
+    petal.spin = (Math.random() - 0.5) * 1.6;
+    petal.alpha = 0.45 + Math.random() * 0.35;
+    petal.color = palette[Math.floor(Math.random() * palette.length)];
+  }
+
+  function initPetals() {
+    petals = [];
+    for (var i = 0; i < PETAL_TOTAL; i++) {
+      var petal = {};
+      resetPetal(petal, true);
+      petals.push(petal);
+    }
+  }
+
+  function updatePetals(dt) {
+    for (var i = 0; i < petals.length; i++) {
+      var p = petals[i];
+      var wind = Math.sin(time * p.freq * Math.PI * 2 + p.phase) * 11;
+      p.x += (p.vx + wind) * dt;
+      p.y += p.vy * dt;
+      p.rot += p.spin * dt;
+      if (p.y > H + 24 || p.x < -40 || p.x > W + 40) resetPetal(p, false);
+    }
+  }
+
+  function drawPetals() {
+    for (var i = 0; i < petals.length; i++) {
+      var p = petals[i];
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.globalAlpha = p.alpha;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.ellipse ? ctx.ellipse(0, 0, p.size, p.size * 0.62, 0, 0, Math.PI * 2)
+                  : ctx.arc(0, 0, p.size, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  /* ---------- 绘制 ---------- */
   function draw() {
     if (!ctx) return;
     var s = view.scale * dpr;
@@ -158,11 +300,23 @@
 
     var now = performance.now();
     var pulse = cardsPulse >= 0 && now < pulseUntil ? Math.sin((pulseUntil - now) / 520 * Math.PI) : 0;
+
+    // 整树呼吸感：花簇与挂签一起做极小角度旋转，视频背景保持不动
+    ctx.save();
+    ctx.translate(PIVOT.x, PIVOT.y);
+    ctx.rotate(sceneSway());
+    ctx.translate(-PIVOT.x, -PIVOT.y);
+
+    drawClusters();
+
     for (var c = 0; c < cards.length; c++) {
       var anchor = ANCHORS[c];
       if (!anchor) continue;
       drawCard(anchor, cards[c], c === cardsPulse ? pulse : 0);
     }
+    ctx.restore();
+
+    drawPetals();
   }
 
   function loop(ts) {
@@ -171,12 +325,13 @@
     var dt = Math.min((ts - lastTime) / 1000, 0.05);
     lastTime = ts;
     time += dt;
+    updatePetals(dt);
     draw();
     rafId = window.requestAnimationFrame(loop);
   }
 
   function start() {
-    if (running) return;
+    if (running || reduceMotion) return;
     running = true;
     lastTime = 0;
     rafId = window.requestAnimationFrame(loop);
@@ -188,14 +343,41 @@
     rafId = 0;
   }
 
-  function setCards(colors) {
+  /* 心愿数 → 花簇 / 挂签 / 开花程度 */
+  function applyTier(n) {
+    var count = typeof n === 'number' && isFinite(n) && n > 0 ? Math.floor(n) : 0;
+    wishCount = count;
+
+    if (count === 0) {
+      clusterCount = 3;
+      openness = 0.5;
+    } else if (count <= 3) {
+      clusterCount = 3 + count;
+      openness = 0.62 + count * 0.09;
+    } else {
+      clusterCount = Math.min(CLUSTER_POINTS.length, 6 + (count - 3));
+      openness = 0.92;
+    }
+
+    var tagTotal = Math.min(ANCHORS.length, count);
     var list = [];
-    var src = colors && colors.length ? colors : DEFAULT_CARD_COLORS;
-    var count = Math.min(ANCHORS.length, Math.max(5, src.length));
-    for (var i = 0; i < count; i++) {
-      list.push(src[i % src.length]);
+    for (var i = 0; i < tagTotal; i++) {
+      list.push(palette[i % palette.length]);
     }
     cards = list;
+  }
+
+  function setWishCount(n) {
+    applyTier(n);
+    if (reduceMotion) draw();
+  }
+
+  function setCards(colors) {
+    var src = colors && colors.length ? colors : DEFAULT_CARD_COLORS;
+    palette = [];
+    for (var i = 0; i < src.length; i++) palette.push(src[i]);
+    applyTier(wishCount);
+    if (reduceMotion) draw();
   }
 
   function pulse(index) {
@@ -213,9 +395,16 @@
     if (!ctx) return;
 
     video = document.getElementById('bgVideo');
+    reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
     resize();
-    setCards([]);
+    applyTier(0);
+    if (!reduceMotion) initPetals();
     start();
+    if (reduceMotion) {
+      time = 1.6;
+      draw();
+    }
 
     if (video) {
       video.addEventListener('playing', function () {
@@ -235,13 +424,37 @@
 
     window.addEventListener('resize', function () {
       resize();
+      if (reduceMotion) draw();
     });
 
     if (window.ResizeObserver) {
       try {
-        var ro = new ResizeObserver(function () { resize(); });
+        var ro = new ResizeObserver(function () {
+          resize();
+          if (reduceMotion) draw();
+        });
         ro.observe(canvas);
       } catch (e2) {
+        // 忽略
+      }
+    }
+
+    if (window.matchMedia) {
+      try {
+        var mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+        var onChange = function () {
+          reduceMotion = !!mq.matches;
+          if (reduceMotion) {
+            stop();
+            draw();
+          } else {
+            if (!petals.length) initPetals();
+            start();
+          }
+        };
+        if (mq.addEventListener) mq.addEventListener('change', onChange);
+        else if (mq.addListener) mq.addListener(onChange);
+      } catch (e3) {
         // 忽略
       }
     }
@@ -263,6 +476,7 @@
   window.SakuraScene = {
     init: init,
     setCards: setCards,
+    setWishCount: setWishCount,
     pulse: pulse
   };
 })();

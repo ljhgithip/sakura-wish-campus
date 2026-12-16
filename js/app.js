@@ -32,9 +32,13 @@
   }
 
   function renderWishCount() {
+    var n = readWishCount();
     var el = document.getElementById('wishCountNum');
-    if (!el) return;
-    el.textContent = String(readWishCount());
+    if (el) el.textContent = String(n);
+    // 花簇数量与首页计数同源，都来自 wishStore.count()
+    if (window.SakuraScene && typeof window.SakuraScene.setWishCount === 'function') {
+      window.SakuraScene.setWishCount(n);
+    }
   }
 
   /* ---------- toast ---------- */
@@ -124,6 +128,9 @@
     window.SakuraScene.init(canvas);
     if (typeof window.SakuraScene.setCards === 'function') {
       window.SakuraScene.setCards(['#F7A1B8', '#E87A9E', '#F3C6D8', '#D98BA6', '#EFB3C8', '#E39AB4']);
+    }
+    if (typeof window.SakuraScene.setWishCount === 'function') {
+      window.SakuraScene.setWishCount(readWishCount());
     }
   }
 
