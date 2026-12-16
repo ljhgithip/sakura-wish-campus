@@ -1,0 +1,21 @@
+# 依赖
+node_modules/
+
+# 日志与系统
+*.log
+.DS_Store
+Thumbs.db
+
+# 打包与分享产物（按需重新生成，不入库）
+*.zip
+.trae-html-share-packages/
+
+# 本地配置与密钥（绝不提交）
+*.local.*
+cloud.config.*
+.env
+.env.*
+
+# Trae 本地数据
+.trae-*
+.trae/
