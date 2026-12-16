@@ -45,11 +45,33 @@ python -m http.server 8080
 
 `js/wish-store.js` 提供 `window.wishStore`，骨架通过 `window.wishStore.count()` 读取心愿数；数据层未加载时按 0 兜底，不报错。
 
+### 3.1 心愿数据层 API
+
+存储键：`campusWish_wishes_v1`（心愿数组）、`campusWish_meta_v1`（本机统计：我浇过哪些心愿、累计浇水数）。内存维护一份缓存，读走缓存、写同步落盘；落盘失败（配额满 / localStorage 被禁用）回滚缓存并返回 `{ok:false, reason:'storage'}`，不抛异常。
+
+| API | 返回 |
+| --- | --- |
+| `addWish({content, anonymous, author, mood, petalColor})` | `{ok, data: 心愿}` / `{ok:false, reason:'empty'\|'too_long'\|'limit'\|'storage'}` |
+| `listWishes()` | `{ok, data: 心愿数组}`（按时间倒序） |
+| `count()` | **数字**（唯一不返回对象的接口，供首页计数与 scene.js 直接使用） |
+| `deleteWish(id)` / `updateWish(id, patch)` | `{ok, data}` / `{ok:false, reason:'not_found'\|...}` |
+| `waterWish(id)` | `{ok, data:{id, waterCount, warm}}` / `{ok:false, reason:'already'\|'not_found'\|'storage'}` |
+| `addReply(id, {content, anonymous, author})` | `{ok, data: 回应}` |
+| `filterByMood(mood)` / `sortBy('latest'\|'warmest')` | `{ok, data: 心愿数组}` |
+| `exportJSON()` | `{ok, data: JSON 字符串}` |
+| `importJSON(payload, {mode})` | `{ok, data:{added, skipped, duplicates, overLimit, total}}` |
+| `getMeta()` | `{ok, data:{total, myWatered, totalWatered, warmThreshold}}` |
+
+浇水是本机演示语义：同一台机器对同一条心愿只浇一次，重复返回 `already`；`waterCount ≥ 3` 视为「今日暖心」。这是纯本地计数，不做联网统计。
+
+敏感词为**本地演示版过滤**：内置一张小词表（不联网拉取、非云端审核），命中后把词替换为 `*` 并置 `flagged=true`，内容照常保留、不静默丢弃。`importJSON` 对每条做字段类型、长度（≤200 字）、条数（≤500）与数值范围校验，非法条目跳过并计数回报。
+
 ## 4. 合规与边界
 
 - 页面上的安抚文案与建议全部由**本地规则**生成，未接入任何 AI 大模型，不宣称云端心理服务。
 - 不提供心理诊断、心理治疗或医疗建议；「情感树洞」与「关于与求助」均包含心理危机援助提示。
 - 数据只存本机，不上传、不联网、不共享；清理浏览器数据即丢失。
+- 文本过滤为**本地演示版规则**（内置小词表，命中替换为 `*` 并标记），不是云端内容审核，不具备真实审核能力。
 - 无第三方统计、无广告，也没有任何商业化入口。
 
 ## 5. 字体授权声明
