@@ -147,10 +147,42 @@
           <h2 class="screen-title" id="moodTitle">照看此刻的自己</h2>
           <p class="screen-desc">几个小问题，帮你把模糊的情绪说清楚一点。结果由本地规则生成，不是诊断，也不能替代专业帮助。</p>
         </header>
-        <div class="placeholder-card">
-          <span class="ph-emoji" aria-hidden="true">💗</span>
-          <p class="ph-title">体检问卷正在搭建</p>
-          <p class="ph-note">下一个版本开放：问卷作答、本地规则评分、心情标签与温柔建议。</p>
+
+        <div id="moodQuiz" class="quiz-card">
+          <div class="quiz-progress">
+            <div class="quiz-progress-head">
+              <span id="quizStep">第 1 / 10 题</span>
+              <span id="quizPercent" class="num">10%</span>
+            </div>
+            <div class="quiz-bar" id="quizBar" role="progressbar" aria-valuemin="1" aria-valuemax="10" aria-valuenow="1" aria-label="答题进度">
+              <i id="quizBarFill"></i>
+            </div>
+          </div>
+
+          <p class="quiz-question" id="quizQuestion">题目加载中…</p>
+          <div class="quiz-options" id="quizOptions" role="group" aria-label="选项"></div>
+
+          <div class="quiz-actions">
+            <button type="button" class="ghost-btn" id="quizBack">上一题</button>
+            <button type="button" class="btn-primary quiz-next" id="quizNext" disabled>下一题</button>
+          </div>
+          <p class="quiz-note">题目与结果都在本机计算，不上传、不联网。</p>
+        </div>
+
+        <div id="moodResult" class="result-card" hidden>
+          <p class="result-eyebrow">心情体检结果</p>
+          <h3 class="result-title" id="resultTitle"></h3>
+          <div class="result-meta">
+            <span class="wish-mood" id="resultMood"></span>
+            <span class="result-date num" id="resultDate"></span>
+          </div>
+          <ul class="advice-list" id="resultAdvice"></ul>
+          <p class="result-disclaimer">本测试仅供心情记录参考，非专业心理诊断。</p>
+          <div class="result-actions">
+            <button type="button" class="btn-primary" id="moodRetry">重新测一次</button>
+            <button type="button" class="ghost-btn" data-go="about">看看求助方式</button>
+          </div>
+          <p class="result-local">演示版 · 结果仅存本机，清理浏览器数据后会消失</p>
         </div>
       </div>
     </section>
@@ -215,6 +247,7 @@
 <script src="js/scene.js"></script>
 <script src="js/wish-store.js"></script>
 <script src="js/wish-ui.js"></script>
+<script src="js/mood-check.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
