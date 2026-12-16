@@ -3,7 +3,6 @@
 
   var W = 480;
   var H = 853;
-  var DEG = Math.PI / 180;
 
   var canvas = null;
   var ctx = null;
@@ -29,16 +28,13 @@
 
   var reduceMotion = false;
 
-  /* 树根位置：整树呼吸感围绕它做极小角度旋转 */
-  var PIVOT = { x: 240, y: 500 };
-
   var ANCHORS = [
-    { x: 150, y: 305, drop: 50, phase: 0.2, speed: 0.85 },
-    { x: 318, y: 315, drop: 56, phase: 1.9, speed: 0.72 },
-    { x: 198, y: 368, drop: 44, phase: 3.1, speed: 0.95 },
-    { x: 288, y: 378, drop: 52, phase: 4.4, speed: 0.78 },
-    { x: 240, y: 262, drop: 64, phase: 5.3, speed: 0.66 },
-    { x: 118, y: 358, drop: 40, phase: 2.6, speed: 0.9 }
+    { x: 150, y: 305, drop: 50 },
+    { x: 318, y: 315, drop: 56 },
+    { x: 198, y: 368, drop: 44 },
+    { x: 288, y: 378, drop: 52 },
+    { x: 240, y: 262, drop: 64 },
+    { x: 118, y: 358, drop: 40 }
   ];
 
   /* 花簇候选点：按"心愿越多越往外、往下长"的顺序排列 */
@@ -86,19 +82,14 @@
     view.offsetY = (rect.height - H * s) / 2;
   }
 
-  /* ---------- 整树呼吸感：±1.2° 主周期 7s，叠加 4.3s 次相位 ---------- */
-  function sceneSway() {
-    var main = Math.sin(time * (Math.PI * 2 / 7)) * 1.2;
-    var sub = Math.sin(time * (Math.PI * 2 / 4.3) + 1.1) * 0.45;
-    return (main + sub) * DEG;
-  }
+  /* 视频量测结论：树枝无可辨识摆动、镜头无位移，故不做任何整树/花簇摆动。
+     仅保留视频里真实存在的空中光点缓慢漂移（4–9 px/s）。 */
 
   /* ---------- 花簇 ---------- */
   function drawClusters() {
     for (var i = 0; i < clusterCount && i < CLUSTER_POINTS.length; i++) {
       var point = CLUSTER_POINTS[i];
-      var sway = Math.sin(time * (Math.PI * 2 / 5.2) + i * 0.9) * 0.035;
-      drawCluster(point.x, point.y, point.r, i, sway);
+      drawCluster(point.x, point.y, point.r, i);
     }
   }
 
@@ -107,14 +98,14 @@
     return s - Math.floor(s);
   }
 
-  function drawCluster(cx, cy, radius, index, sway) {
+  function drawCluster(cx, cy, radius, index) {
     // 含苞时花少而小，盛放时密而大
     var count = 12 + Math.round(openness * 12);
     var spread = radius * (0.62 + openness * 0.42);
     var alphaBase = 0.34 + openness * 0.3;
 
     for (var k = 0; k < count; k++) {
-      var angle = hash(k, index) * Math.PI * 2 + sway * 2;
+      var angle = hash(k, index) * Math.PI * 2;
       var dist = spread * Math.sqrt(hash(k + 31, index));
       var px = cx + Math.cos(angle) * dist;
       var py = cy + Math.sin(angle) * dist * 0.68;
@@ -148,7 +139,8 @@
 
   /* ---------- 挂签 ---------- */
   function drawCard(anchor, color, pulseAmount) {
-    var ang = Math.sin(time * anchor.speed + anchor.phase) * 0.045;
+    // 视频里没有挂签，也没有树枝摆动，这里保持静止，只保留浇水/新增时的脉冲反馈
+    var ang = 0;
     var drop = anchor.drop;
     var cw = 25;
     var ch = 35;
@@ -239,17 +231,17 @@
   }
 
   /* ---------- 花瓣 ---------- */
+  /* ---------- 花瓣：按视频量测的 4–9 px/s 缓慢漂移 ---------- */
   function resetPetal(petal, initial) {
-    var swayPx = Math.sin(sceneSway()) * 90;
-    petal.x = 240 + swayPx + (Math.random() - 0.5) * 280;
-    petal.y = initial ? Math.random() * H : -20 - Math.random() * 60;
-    petal.vy = 18 + Math.random() * 12;
-    petal.vx = (Math.random() - 0.5) * 28;
-    petal.freq = 0.28 + Math.random() * 0.22;
+    petal.x = 240 + (Math.random() - 0.5) * 320;
+    petal.y = initial ? Math.random() * H : -20 - Math.random() * 40;
+    petal.vy = 4 + Math.random() * 5;
+    petal.vx = (Math.random() - 0.5) * 5;
+    petal.freq = 0.05 + Math.random() * 0.07;
     petal.phase = Math.random() * Math.PI * 2;
     petal.size = 2 + Math.random() * 2.2;
     petal.rot = Math.random() * Math.PI;
-    petal.spin = (Math.random() - 0.5) * 1.6;
+    petal.spin = (Math.random() - 0.5) * 0.2;
     petal.alpha = 0.45 + Math.random() * 0.35;
     petal.color = palette[Math.floor(Math.random() * palette.length)];
   }
@@ -266,7 +258,7 @@
   function updatePetals(dt) {
     for (var i = 0; i < petals.length; i++) {
       var p = petals[i];
-      var wind = Math.sin(time * p.freq * Math.PI * 2 + p.phase) * 11;
+      var wind = Math.sin(time * p.freq * Math.PI * 2 + p.phase) * 1.5;
       p.x += (p.vx + wind) * dt;
       p.y += p.vy * dt;
       p.rot += p.spin * dt;
@@ -301,12 +293,6 @@
     var now = performance.now();
     var pulse = cardsPulse >= 0 && now < pulseUntil ? Math.sin((pulseUntil - now) / 520 * Math.PI) : 0;
 
-    // 整树呼吸感：花簇与挂签一起做极小角度旋转，视频背景保持不动
-    ctx.save();
-    ctx.translate(PIVOT.x, PIVOT.y);
-    ctx.rotate(sceneSway());
-    ctx.translate(-PIVOT.x, -PIVOT.y);
-
     drawClusters();
 
     for (var c = 0; c < cards.length; c++) {
@@ -314,7 +300,6 @@
       if (!anchor) continue;
       drawCard(anchor, cards[c], c === cardsPulse ? pulse : 0);
     }
-    ctx.restore();
 
     drawPetals();
   }

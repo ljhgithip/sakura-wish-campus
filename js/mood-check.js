@@ -403,6 +403,133 @@
     toast('清空结果，重新开始');
   }
 
+  /* ---------- 心情卡 SVG（纯本地生成，无外链） ---------- */
+  function esc(s) {
+    return String(s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  /* 逐字折行；行首遇到标点时挤回上一行，避免「。」单独成行 */
+  var NO_LINE_START = '。，、；：？！）】》」』%';
+
+  function wrapCJK(text, perLine) {
+    var chars;
+    try {
+      chars = Array.from(String(text));
+    } catch (e) {
+      chars = String(text).split('');
+    }
+    var lines = [];
+    var cur = '';
+    for (var i = 0; i < chars.length; i++) {
+      var ch = chars[i];
+      if (cur.length >= perLine) {
+        if (NO_LINE_START.indexOf(ch) >= 0) {
+          cur += ch;
+          lines.push(cur);
+          cur = '';
+          continue;
+        }
+        lines.push(cur);
+        cur = '';
+      }
+      cur += ch;
+    }
+    if (cur) lines.push(cur);
+    return lines;
+  }
+
+  function flowerSvg(cx, cy, r) {
+    var parts = [];
+    for (var i = 0; i < 5; i++) {
+      var a = (i / 5) * Math.PI * 2 - Math.PI / 2;
+      var px = cx + Math.cos(a) * r * 0.62;
+      var py = cy + Math.sin(a) * r * 0.62;
+      parts.push('<ellipse cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) +
+        '" rx="' + (r * 0.46).toFixed(1) + '" ry="' + (r * 0.32).toFixed(1) +
+        '" transform="rotate(' + (a * 180 / Math.PI + 90).toFixed(1) + ' ' + px.toFixed(1) + ' ' + py.toFixed(1) + ')"/>');
+    }
+    return '<g fill="#FFC9DD" opacity="0.2">' + parts.join('') +
+      '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r * 0.2).toFixed(1) + '" fill="#FFE9F2" opacity="0.55"/></g>';
+  }
+
+  function buildSvgCard(result) {
+    if (!isValidResult(result)) return '';
+
+    var FONT_TITLE = 'ZCOOL KuaiLe, Alibaba PuHuiTi 2, PingFang SC, Microsoft YaHei, sans-serif';
+    var FONT_BODY = 'Alibaba PuHuiTi 2, PingFang SC, Microsoft YaHei, sans-serif';
+
+    var blocks = [];
+    var y = 430;
+    for (var i = 0; i < result.advice.length; i++) {
+      var lines = wrapCJK(result.advice[i], 19);
+      blocks.push('<circle cx="78" cy="' + (y - 8) + '" r="5" fill="#F7A1B8"/>');
+      for (var j = 0; j < lines.length; j++) {
+        blocks.push('<text x="100" y="' + y + '" font-size="26" fill="#FFE3EF" font-family="' + FONT_BODY + '">' + esc(lines[j]) + '</text>');
+        y += 38;
+      }
+      y += 26;
+    }
+
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="960" viewBox="0 0 720 960" role="img" aria-label="樱花心情卡">' +
+      '<defs>' +
+        '<linearGradient id="bgCard" x1="0" y1="0" x2="0" y2="1">' +
+          '<stop offset="0" stop-color="#2E1739"/><stop offset="0.55" stop-color="#1C1027"/><stop offset="1" stop-color="#140C1E"/>' +
+        '</linearGradient>' +
+        '<radialGradient id="glowCard" cx="0.5" cy="0.14" r="0.62">' +
+          '<stop offset="0" stop-color="#FF9CC2" stop-opacity="0.42"/><stop offset="1" stop-color="#FF9CC2" stop-opacity="0"/>' +
+        '</radialGradient>' +
+      '</defs>' +
+      '<rect width="720" height="960" fill="url(#bgCard)"/>' +
+      '<rect width="720" height="960" fill="url(#glowCard)"/>' +
+      flowerSvg(636, 120, 54) +
+      flowerSvg(88, 760, 40) +
+      flowerSvg(660, 880, 34) +
+      '<text x="60" y="116" font-size="22" letter-spacing="6" fill="#F7A1B8" font-family="' + FONT_TITLE + '">樱花信树 · 心情卡</text>' +
+      '<text x="58" y="232" font-size="62" fill="#FFF4F9" font-family="' + FONT_TITLE + '">' + esc(result.title) + '</text>' +
+      '<rect x="60" y="268" width="140" height="52" rx="26" fill="#FF9CC2" fill-opacity="0.22" stroke="#FFC9DD" stroke-opacity="0.55"/>' +
+      '<text x="130" y="302" text-anchor="middle" font-size="26" fill="#FFE3EF" font-family="' + FONT_TITLE + '">' + esc(result.mood) + '</text>' +
+      '<text x="226" y="302" font-size="21" fill="#FFD5E6" fill-opacity="0.7" font-family="' + FONT_BODY + '">' + esc(formatDate(result.date)) + '</text>' +
+      '<line x1="60" y1="360" x2="660" y2="360" stroke="#FFC9DD" stroke-opacity="0.22"/>' +
+      blocks.join('') +
+      '<rect x="60" y="788" width="600" height="72" rx="18" fill="#FF9CC2" fill-opacity="0.1" stroke="#FFC9DD" stroke-opacity="0.3"/>' +
+      '<text x="360" y="832" text-anchor="middle" font-size="22" fill="#FFD5E6" font-family="' + FONT_BODY + '">本测试仅供心情记录参考，非专业心理诊断</text>' +
+      '<text x="360" y="906" text-anchor="middle" font-size="19" fill="#FFD5E6" fill-opacity="0.6" font-family="' + FONT_BODY + '">结果仅存本机 · 樱花信树·校园版</text>' +
+      '</svg>';
+  }
+
+  function downloadCard() {
+    var result = state.result || loadResult();
+    if (!result) {
+      toast('还没有结果，先做一次体检吧');
+      return;
+    }
+    var svg = buildSvgCard(result);
+    if (!svg) {
+      toast('心情卡没能生成');
+      return;
+    }
+    try {
+      var blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      var d = new Date(result.date);
+      a.href = url;
+      a.download = 'sakura-mood-' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '.svg';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
+      toast('心情卡已保存为 SVG');
+    } catch (e) {
+      toast('心情卡没能保存');
+    }
+  }
+
   /* ---------- 初始化 ---------- */
   function init() {
     els.moodQuiz = document.getElementById('moodQuiz');
@@ -422,6 +549,7 @@
     els.resultDate = document.getElementById('resultDate');
     els.resultAdvice = document.getElementById('resultAdvice');
     els.moodRetry = document.getElementById('moodRetry');
+    els.moodSaveCard = document.getElementById('moodSaveCard');
 
     if (!els.moodResult || !els.quizOptions || !els.quizNext || !els.moodRetry) return;
 
@@ -430,6 +558,7 @@
     els.quizNext.addEventListener('click', goNext);
     els.quizBack.addEventListener('click', goBack);
     els.moodRetry.addEventListener('click', retry);
+    if (els.moodSaveCard) els.moodSaveCard.addEventListener('click', downloadCard);
 
     var saved = loadResult();
     if (saved) renderResult(saved);
@@ -441,4 +570,10 @@
   } else {
     init();
   }
+
+  // 供后续/自动化复用：读当前结果、生成纯 SVG 心情卡
+  global.SakuraMood = {
+    getResult: function () { return state.result || loadResult(); },
+    buildSvgCard: buildSvgCard
+  };
 })(window);

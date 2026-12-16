@@ -588,9 +588,22 @@
     }
 
     if (res && res.ok) {
+      var cardIndex = 0;
+      var cards = els.wishList.querySelectorAll('.wish-card');
+      for (var i = 0; i < cards.length; i++) {
+        if (cards[i].getAttribute('data-id') === id) { cardIndex = i; break; }
+      }
       renderWall();
-      if (res.data && res.data.warm) toast('这棵心愿被你点亮成「今日暖心」');
-      else toast('已浇水，心愿更暖了一点');
+      if (res.data && res.data.warm) {
+        // 浇水到阈值：首页挂签脉冲一下（回到首页时可见）
+        if (global.SakuraScene && typeof global.SakuraScene.pulse === 'function') {
+          global.SakuraScene.pulse(Math.min(cardIndex, 5));
+        }
+        toast('这棵心愿被你点亮成「今日暖心」');
+      } else {
+        toast('已浇水，心愿更暖了一点');
+      }
+      refreshCount();
       return;
     }
 

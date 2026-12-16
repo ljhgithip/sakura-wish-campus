@@ -31,10 +31,40 @@
     }
   }
 
+  function readWishMeta() {
+    var fallback = { myWatered: 0, warm: 0 };
+    try {
+      var s = window.wishStore;
+      if (!s || typeof s.getMeta !== 'function') return fallback;
+      var meta = s.getMeta();
+      var threshold = typeof s.WARM_THRESHOLD === 'number' ? s.WARM_THRESHOLD : 3;
+      var warm = 0;
+      var list = typeof s.listWishes === 'function' ? s.listWishes() : null;
+      if (list && list.ok && list.data) {
+        for (var i = 0; i < list.data.length; i++) {
+          if (list.data[i].waterCount >= threshold) warm += 1;
+        }
+      }
+      return {
+        myWatered: meta && meta.ok ? meta.data.myWatered : 0,
+        warm: warm
+      };
+    } catch (e) {
+      return fallback;
+    }
+  }
+
   function renderWishCount() {
     var n = readWishCount();
     var el = document.getElementById('wishCountNum');
     if (el) el.textContent = String(n);
+
+    var meta = readWishMeta();
+    var mineEl = document.getElementById('myWateredNum');
+    var warmEl = document.getElementById('warmCountNum');
+    if (mineEl) mineEl.textContent = String(meta.myWatered);
+    if (warmEl) warmEl.textContent = String(meta.warm);
+
     // 花簇数量与首页计数同源，都来自 wishStore.count()
     if (window.SakuraScene && typeof window.SakuraScene.setWishCount === 'function') {
       window.SakuraScene.setWishCount(n);

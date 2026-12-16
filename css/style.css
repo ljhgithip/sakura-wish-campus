@@ -192,6 +192,9 @@ body { display: flex; align-items: center; justify-content: center; }
 
 .wish-count b { font-size: 17px; color: var(--pink); padding: 0 3px; }
 
+.wish-mine { margin-top: 4px; font-size: 12.5px; }
+.wish-mine b { font-size: 14.5px; padding: 0 2px; }
+
 /* ---------- 声明条 ---------- */
 .demo-bar {
   display: block;
@@ -920,17 +923,18 @@ body { display: flex; align-items: center; justify-content: center; }
   text-align: center;
 }
 
-.result-actions { display: flex; gap: 10px; margin-top: 14px; }
+.result-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
 
 .result-actions .btn-primary {
-  flex: 1.2;
+  flex: 1 1 45%;
   width: auto;
   padding: 0 12px;
   font-size: 15.5px;
   white-space: nowrap;
 }
 
-.result-actions .ghost-btn { flex: 1; white-space: nowrap; font-size: 14px; }
+.result-actions .ghost-btn { flex: 1 1 45%; white-space: nowrap; font-size: 14px; }
+.result-actions .ghost-btn[data-go] { flex: 1 1 100%; }
 
 .result-local {
   width: fit-content;
