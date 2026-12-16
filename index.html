@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#2B1B3D">
 <meta name="description" content="樱花信树·校园版：一棵会回应大学生心愿的樱花树。匿名心愿、情感树洞、心情体检、心愿墙。演示版，数据仅存本机。">
 <title>樱花信树·校园版 | Sakura Wish Campus</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='25' font-size='24'%3E%F0%9F%8C%B8%3C/text%3E%3C/svg%3E">
 <link rel="preload" href="assets/fonts/ZCOOLKuaiLe-Regular.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="preload" href="assets/fonts/AlibabaPuHuiTi-2-55-Regular.otf" as="font" type="font/otf" crossorigin>
 <link rel="stylesheet" href="css/style.css">
@@ -70,11 +71,41 @@
           <h2 class="screen-title" id="wishPostTitle">写下你的心愿</h2>
           <p class="screen-desc">可以匿名，也可以署名。心愿只保存在这台设备的浏览器里，不会上传到任何服务器。</p>
         </header>
-        <div class="placeholder-card">
-          <span class="ph-emoji" aria-hidden="true">🌸</span>
-          <p class="ph-title">心愿表单正在搭建</p>
-          <p class="ph-note">下一个版本开放：心愿内容、匿名开关、心情标签、花瓣颜色。</p>
-        </div>
+
+        <form id="wishForm" class="form-card" novalidate>
+          <fieldset class="field">
+            <legend class="field-label">此刻心情</legend>
+            <div class="chip-row" id="moodChips" role="radiogroup" aria-label="心情标签"></div>
+          </fieldset>
+
+          <div class="field">
+            <label class="switch" for="anonToggle">
+              <input type="checkbox" id="anonToggle" checked>
+              <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+              <span class="switch-text">匿名挂心愿</span>
+            </label>
+            <input type="text" id="authorInput" class="text-input author-input" maxlength="24"
+                   placeholder="署名（最多 24 字，匿名时不可填）" aria-label="署名" disabled>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="contentInput">心愿内容</label>
+            <textarea id="contentInput" class="text-area" rows="4"
+                      placeholder="例如：希望这学期的答辩顺利一点，也希望室友的感冒快点好。"></textarea>
+            <div class="counter-row">
+              <span id="contentCounter" class="counter num">0 / 200</span>
+            </div>
+            <p id="contentHint" class="field-hint" hidden></p>
+          </div>
+
+          <fieldset class="field">
+            <legend class="field-label">花瓣颜色</legend>
+            <div class="petal-row" id="petalRow" role="radiogroup" aria-label="花瓣颜色"></div>
+          </fieldset>
+
+          <button type="submit" class="btn-primary" id="submitWish">挂上樱枝</button>
+          <p class="form-note">提交后只写入本机浏览器存储，不上传、不联网。</p>
+        </form>
       </div>
     </section>
 
@@ -169,6 +200,7 @@
 
 <script src="js/scene.js"></script>
 <script src="js/wish-store.js"></script>
+<script src="js/wish-ui.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
