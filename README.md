@@ -21,6 +21,9 @@ js/wish-store.js            心愿数据层（localStorage 封装，见第 3 节
 assets/sakura_bg.mp4        樱花树背景视频
 assets/sakura_ref.jpg       樱花树背景静帧（视频加载失败的兜底）
 assets/fonts/               三款本地打包字体（见第 5 节授权声明）
+参赛证据.md                 对话 1 参赛证据：commit、零触碰证明、数据层验证、字体授权
+交接说明.md                 下一个对话的接手说明：当前状态、API 约定、待办
+evidence/                   390 × 844 五屏截图
 README.md                   本说明
 ```
 
