@@ -82,8 +82,13 @@
     view.offsetY = (rect.height - H * s) / 2;
   }
 
-  /* 视频量测结论：树枝无可辨识摆动、镜头无位移，故不做任何整树/花簇摆动。
-     仅保留视频里真实存在的空中光点缓慢漂移（4–9 px/s）。 */
+  /* 视频本身不摇（见交接说明 7.1）。以下 ±1.2°/7s 是用户明确拍板的"视频外叠加"氛围，不是对视频的复刻。
+     空中花瓣不跟随此旋转，仍按视频实测的 4–9 px/s 独立漂移。 */
+  var PIVOT = { x: 240, y: 500 };
+
+  function sceneSway() {
+    return Math.sin(time * (Math.PI * 2 / 7)) * 1.2 * (Math.PI / 180);
+  }
 
   /* ---------- 花簇 ---------- */
   function drawClusters() {
@@ -293,6 +298,12 @@
     var now = performance.now();
     var pulse = cardsPulse >= 0 && now < pulseUntil ? Math.sin((pulseUntil - now) / 520 * Math.PI) : 0;
 
+    // 整树极轻摆动（视频外叠加，用户拍板）：花簇与挂签一起转，花瓣不跟随
+    ctx.save();
+    ctx.translate(PIVOT.x, PIVOT.y);
+    ctx.rotate(sceneSway());
+    ctx.translate(-PIVOT.x, -PIVOT.y);
+
     drawClusters();
 
     for (var c = 0; c < cards.length; c++) {
@@ -300,6 +311,7 @@
       if (!anchor) continue;
       drawCard(anchor, cards[c], c === cardsPulse ? pulse : 0);
     }
+    ctx.restore();
 
     drawPetals();
   }
